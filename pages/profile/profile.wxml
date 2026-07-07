@@ -1,0 +1,13 @@
+<view class="page profile-page">
+  <view class="card privacy"><view class="shield">⌾</view><view><view class="section-title">本地隐私保护</view><view class="muted detail">账单只保存在当前手机</view></view></view>
+  <view class="card settings">
+    <view class="setting"><text>月度预算</text><input type="digit" value="{{budget}}" bindblur="saveBudget" /></view>
+    <view class="setting" bindtap="password"><text>{{hasPassword?'修改密码':'设置密码'}}</text><text class="muted">›</text></view>
+    <view class="setting" bindtap="exportClipboard"><text>复制完整备份</text><text class="muted">›</text></view>
+    <view class="setting" bindtap="exportTxt"><text>导出备份 TXT</text><text class="muted">›</text></view>
+    <view class="setting" bindtap="importClipboard"><text>从剪贴板导入备份</text><text class="muted">›</text></view>
+    <view class="setting" bindtap="importTxt"><text>导入备份 TXT</text><text class="muted">›</text></view>
+    <view class="setting danger" bindtap="clearData"><text>清空全部账单</text><text>›</text></view>
+  </view>
+  <view class="explain">密码用于阻止他人在小程序内查看账单，但不会加密微信本地缓存。清理缓存、卸载或换手机前，请先导出完整备份；新设备可通过导入备份恢复账单、专项、预算和密码配置。</view>
+</view>

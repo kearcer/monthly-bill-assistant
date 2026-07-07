@@ -1,0 +1,6 @@
+<view class="page analysis-page">
+  <picker mode="date" fields="month" value="{{month}}" bindchange="changeMonth"><view class="month">{{month}}⌄</view></picker>
+  <view class="card total-card"><view class="muted">月度总支出</view><view class="total">¥{{total}}</view><view class="muted">共 {{count}} 笔账单</view></view>
+  <view class="card panel"><view class="section-title">分类占比</view><view wx:for="{{categories}}" wx:key="name" class="cat"><view class="line"><text>{{item.icon}} {{item.name}}</text><text>¥{{item.amountText}}　{{item.percent}}%</text></view><view class="rail"><view class="fill" style="width:{{item.percent}}%;background:{{item.color}}"></view></view></view><view wx:if="{{!categories.length}}" class="empty">暂无可分析的数据</view></view>
+  <view class="card panel"><view class="section-title">消费建议</view><view class="advice">{{advice}}</view></view>
+</view>

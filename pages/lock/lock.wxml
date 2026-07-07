@@ -1,0 +1,8 @@
+<view class="lock-page">
+  <view class="lock-icon">⌾</view><view class="lock-title">{{title}}</view><view class="muted">{{subtitle}}</view>
+  <view wx:if="{{mode==='change'}}" class="input"><input password maxlength="12" placeholder="当前密码" value="{{oldPassword}}" bindinput="oldInput" /></view>
+  <view class="input"><input password maxlength="12" placeholder="{{mode==='unlock'?'请输入密码':'请输入4-12位新密码'}}" value="{{password}}" bindinput="input" confirm-type="done" bindconfirm="submit" /></view>
+  <view wx:if="{{mode!=='unlock'}}" class="input"><input password maxlength="12" placeholder="再次输入新密码" value="{{confirm}}" bindinput="confirmInput" confirm-type="done" bindconfirm="submit" /></view>
+  <button class="btn-primary submit" bindtap="submit">{{button}}</button>
+  <view wx:if="{{mode==='unlock'}}" class="local-note">数据仅在当前手机可用</view>
+</view>

@@ -1,0 +1,28 @@
+<view class="page detail-page" wx:if="{{project}}">
+  <view class="heading"><view class="project-name">{{project.name}}</view><view class="muted">{{project.start}} 至 {{project.end}} · {{mode}}</view></view>
+  <view class="card summary">
+    <view class="muted">阶段总支出</view><view class="total">¥{{total}}</view>
+    <view class="metrics"><view><view class="muted">预算</view><view>¥{{budget}}</view></view><view><view class="muted">剩余</view><view class="green">¥{{remaining}}</view></view><view><view class="muted">账单</view><view>{{count}} 笔</view></view></view>
+    <view class="rail"><view class="fill" style="width:{{progress}}%"></view></view><view class="muted used">预算使用 {{progress}}%</view>
+  </view>
+  <view class="actions"><button bindtap="manual">＋ 手动记账</button><button bindtap="openSourceImport">从总账选择</button><button class="btn-primary" bindtap="aiImport">↥ AI 导入</button></view>
+  <view class="card panel"><view class="section-title">分类构成</view><view wx:for="{{categories}}" wx:key="name" class="category"><view class="category-line"><text>{{item.icon}} {{item.name}}</text><text>¥{{item.amountText}} · {{item.percent}}%</text></view><view class="cat-rail"><view style="width:{{item.percent}}%;background:{{item.color}}"></view></view></view><view wx:if="{{!categories.length}}" class="empty">暂无支出</view></view>
+  <view class="card panel"><view class="section-title">账单明细</view><view wx:for="{{bills}}" wx:key="id" class="bill"><view><view>{{item.merchant}}</view><view class="muted bill-meta">{{item.date}} · {{item.category}}</view></view><view class="bill-money">-¥{{item.amountText}}</view></view><view wx:if="{{!bills.length}}" class="empty">暂无账单</view></view>
+  <view wx:if="{{importing}}" class="mask" catchtouchmove="noop">
+    <view class="dialog">
+      <view class="dialog-title">从总账选择</view>
+      <view class="source-tools">
+        <picker mode="selector" range="{{importCategories}}" value="{{importCategoryIndex}}" bindchange="changeImportCategory"><view class="source-filter">{{importCategories[importCategoryIndex]}}　⌄</view></picker>
+        <input value="{{importKeyword}}" placeholder="搜索商户、备注或分类" bindinput="inputImportKeyword" />
+      </view>
+      <scroll-view scroll-y class="source-list">
+        <view wx:for="{{sourceVisibleBills}}" wx:key="id" class="source-row">
+          <view><view>{{item.merchant}}</view><view class="muted bill-meta">{{item.date}} · {{item.category}}</view></view>
+          <view class="source-right"><view>-¥{{item.amountText}}</view><button size="mini" data-id="{{item.id}}" bindtap="linkSourceBill">导入</button></view>
+        </view>
+        <view wx:if="{{!sourceVisibleBills.length}}" class="empty">没有符合条件的总账单</view>
+      </scroll-view>
+      <button bindtap="closeSourceImport">关闭</button>
+    </view>
+  </view>
+</view>

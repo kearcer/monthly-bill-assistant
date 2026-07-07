@@ -1,0 +1,43 @@
+<view class="page import-page">
+  <view class="intro">把{{scopeLabel}}的一张或多张账单截图连同提示词交给外部 AI，再将它返回的 JSON 粘贴到这里。</view>
+  <button class="prompt-button" bindtap="showPrompt">查看 AI 识别提示词</button>
+
+  <view wx:if="{{!bills.length}}" class="card paste-card">
+    <textarea value="{{text}}" bindinput="inputText" placeholder="在这里粘贴 AI 返回的 JSON；内容很长时建议用 TXT 导入" maxlength="200000" />
+    <view class="text-tip">当前文本约 {{textLength}} 字，粘贴被截断时请把 JSON 保存成 UTF-8 TXT 后导入。</view>
+    <view class="buttons"><button bindtap="importTxt">导入 TXT 文本</button><button class="btn-primary" bindtap="parse">解析并预览</button></view>
+  </view>
+
+  <view wx:else class="card preview-card">
+    <view class="preview-title">待导入 {{bills.length}} 笔</view>
+    <view wx:if="{{skippedDuplicates}}" class="duplicate-tip">已自动跳过 {{skippedDuplicates}} 笔日期和金额相同的重复账单</view>
+    <view wx:for="{{bills}}" wx:key="index" class="bill-row">
+      <view class="bill-main"><view>{{item.merchant}}</view><view class="muted detail">{{item.date}} · {{item.category}}</view></view>
+      <view class="amount">¥{{item.amountText}}</view><view class="remove" bindtap="remove" data-index="{{index}}">×</view>
+    </view>
+    <view class="buttons"><button bindtap="reset">重新粘贴</button><button class="btn-primary" bindtap="save">确认导入</button></view>
+  </view>
+
+  <view wx:if="{{dateConfirmVisible}}" class="mask confirm-mask" catchtouchmove="noop">
+    <view class="dialog">
+      <view class="dialog-title">确认低精度日期</view>
+      <view class="confirm-help">以下账单只有日期，没有具体时分秒。数量较多时会分页显示，也可以直接一次性导入全部。</view>
+      <view class="select-actions"><text data-selected="true" bindtap="setAllDays">本页全选</text><text data-selected="false" bindtap="setAllDays">本页取消</text></view>
+      <scroll-view scroll-y class="confirm-list">
+        <checkbox-group wx:for="{{displayedDayOnlyBills}}" wx:key="sourceIndex" data-index="{{item.confirmIndex}}" bindchange="toggleDay">
+          <label class="confirm-row"><checkbox value="yes" checked="{{item.confirmed}}" color="#1677ff"/><view><view>{{item.merchant}} · ¥{{item.amountText}} <text wx:if="{{item.potentialDuplicate}}" class="duplicate-warning">疑似重复</text></view><view class="muted detail">{{item.date}} · {{item.category}}</view></view></label>
+        </checkbox-group>
+      </scroll-view>
+      <view class="pager"><button size="mini" data-step="-1" bindtap="changeDayPage">上一页</button><text>{{dayConfirmPageText}} / {{dayConfirmPages}}</text><button size="mini" data-step="1" bindtap="changeDayPage">下一页</button></view>
+      <view class="dialog-actions three"><button data-skip="all" bindtap="applyDaySelection">全部跳过</button><button bindtap="applyDaySelection">导入已勾选</button><button class="copy" bindtap="importAllDays">全部导入</button></view>
+    </view>
+  </view>
+
+  <view wx:if="{{promptVisible}}" class="mask" catchtouchmove="noop" bindtap="hidePrompt">
+    <view class="dialog" catchtap="noop">
+      <view class="dialog-title">AI 识别提示词</view>
+      <scroll-view scroll-y class="prompt-text"><text selectable>{{prompt}}</text></scroll-view>
+      <view class="dialog-actions"><button bindtap="hidePrompt">关闭</button><button class="copy" bindtap="copyPrompt">复制提示词</button></view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,13 @@
+<view class="page edit-page">
+  <view wx:if="{{projectName}}" class="project-tip">记入专项：{{projectName}}（{{projectStart}} 至 {{projectEnd}}）</view>
+  <image wx:if="{{image}}" class="preview" src="{{image}}" mode="aspectFill" />
+  <view class="card form">
+    <view class="field"><text>商户/说明</text><input value="{{merchant}}" placeholder="例如：星巴克" bindinput="inputMerchant" /></view>
+    <view class="field"><text>金额</text><input type="digit" value="{{amount}}" placeholder="0.00" bindinput="inputAmount" /></view>
+    <view class="field"><text>日期</text><picker mode="date" value="{{dateDay}}" bindchange="changeDate"><view>{{dateDay}}</view></picker></view>
+    <view class="field"><text>时间</text><input value="{{time}}" maxlength="8" placeholder="HH:mm:ss" bindinput="inputTime" /></view>
+    <view class="field"><text>分类</text><picker range="{{categoryNames}}" value="{{categoryIndex}}" disabled="{{!!projectCategory}}" bindchange="changeCategory"><view>{{categoryNames[categoryIndex]}}{{projectCategory?'':'⌄'}}</view></picker></view>
+  </view>
+  <button class="btn-primary save" bindtap="save">保存到本机</button>
+  <view class="notice">账单内容保存在当前微信的本地缓存中，不会上传图片；清理缓存、卸载或换手机后将无法恢复。</view>
+</view>

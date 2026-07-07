@@ -1,0 +1,55 @@
+<view class="page home">
+  <view class="nav-space"></view>
+  <view class="hero">
+    <view class="title">月度账单助手</view>
+    <picker mode="date" fields="month" value="{{month}}" bindchange="changeMonth">
+      <view class="month-pill">▣　{{monthLabel}}⌄</view>
+    </picker>
+  </view>
+
+  <view class="card summary">
+    <view class="summary-grid">
+      <view><view class="label">本月总支出</view><view class="big">¥{{totalText}}</view></view>
+      <view class="metric"><view class="muted">预算</view><view>¥{{budgetText}}</view></view>
+      <view class="metric"><view class="muted">剩余</view><view class="green">¥{{remainingText}}</view></view>
+    </view>
+    <view class="progress"><view class="progress-in" style="width:{{progress}}%"></view></view>
+    <view class="hint">预算使用 {{progress}}%，{{hint}}</view>
+  </view>
+
+  <view class="card actions">
+    <view class="action" bindtap="aiImport"><view class="action-icon blue">↥</view><text>AI 导入</text></view>
+    <view class="action" bindtap="goAnalysis"><view class="action-icon violet">◔</view><text>统计分析</text></view>
+    <view class="action" bindtap="addManual"><view class="action-icon orange">＋</view><text>手动记账</text></view>
+    <view class="action" bindtap="goProjects"><view class="action-icon green-bg">专</view><text>自定义账单</text></view>
+  </view>
+
+  <view class="card categories">
+    <view class="row-head"><text class="section-title">分类支出概览</text><text class="muted" bindtap="goAnalysis">查看全部 ›</text></view>
+    <view wx:if="{{summary.byCategory.length}}" class="category-row">
+      <view wx:for="{{summary.byCategory}}" wx:key="name" class="category-item">
+        <view class="cat-icon" style="background:{{item.color}}">{{item.icon}}</view>
+        <view>{{item.name}}</view><view class="cat-money">¥{{item.amountText}}</view>
+        <view style="color:{{item.color}}">{{item.percent}}%</view>
+      </view>
+    </view>
+    <view wx:else class="empty small">这个月还没有账单</view>
+  </view>
+
+  <view class="card trend">
+    <view class="row-head"><text class="section-title">本月支出趋势</text><text class="muted">按日</text></view>
+    <view class="bars">
+      <view wx:for="{{bars}}" wx:key="day" class="bar-wrap"><view class="bar" style="height:{{item.height}}%"></view><text>{{item.label}}</text></view>
+    </view>
+  </view>
+
+  <view class="card recent">
+    <view class="row-head"><text class="section-title">最近账单</text><text class="muted" bindtap="goBills">查看全部 ›</text></view>
+    <view wx:for="{{recent}}" wx:key="id" class="bill-row">
+      <view class="bill-icon" style="background:{{item.color}}">{{item.icon}}</view>
+      <view class="bill-main"><view>{{item.merchant}}</view><view class="muted sub">{{item.date}} · {{item.category}}</view></view>
+      <view class="bill-amount">-¥{{item.amountText}}</view>
+    </view>
+    <view wx:if="{{!recent.length}}" class="empty small">AI 导入或手动记下第一笔吧</view>
+  </view>
+</view>
