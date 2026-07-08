@@ -43,13 +43,41 @@ Page({
     this.setData({ bills })
   },
   add() { wx.navigateTo({ url: '/pages/edit/edit' }) },
-  remove(e) {
+  operate(e) {
+    const id = e.currentTarget.dataset.id
+    wx.showActionSheet({
+      itemList: ['移动到专项', '删除账单'],
+      success: res => {
+        if (res.tapIndex === 0) this.moveToProject(id)
+        if (res.tapIndex === 1) this.remove(id)
+      }
+    })
+  },
+  moveToProject(id) {
+    const bill = this.data.allBills.find(item => item.id === id)
+    if (!bill) return wx.showToast({ title: '账单不存在', icon: 'none' })
+    const day = bill.date.slice(0, 10)
+    const projects = store.getProjects().filter(item => {
+      const mode = item.mode || (item.category ? 'category' : 'linked')
+      return day >= item.start && day <= item.end && (mode !== 'category' || item.category === bill.category)
+    })
+    if (!projects.length) return wx.showToast({ title: '没有匹配的专项', icon: 'none' })
+    wx.showActionSheet({
+      itemList: projects.map(item => item.name),
+      success: res => {
+        const result = store.linkBillToProject(id, projects[res.tapIndex].id)
+        wx.showToast({ title: result.ok ? '已移动到专项' : result.message, icon: 'none' })
+        this.load()
+      }
+    })
+  },
+  remove(id) {
     wx.showModal({
       title: '删除账单',
-      content: '删除后无法恢复，确认删除吗？',
+      content: '删除后会暂存到我的-垃圾桶，确认删除吗？',
       success: r => {
         if (r.confirm) {
-          store.removeBill(e.currentTarget.dataset.id)
+          store.removeBill(id)
           this.load()
         }
       }

@@ -13,11 +13,11 @@
     <input type="digit" value="{{maxAmount}}" placeholder="最高金额" bindinput="inputMaxAmount" />
   </view>
   <view class="card list">
-    <view wx:for="{{bills}}" wx:key="id" class="bill" bindlongpress="remove" data-id="{{item.id}}">
+    <view wx:for="{{bills}}" wx:key="id" class="bill" bindlongpress="operate" data-id="{{item.id}}">
       <view class="dot" style="background:{{item.color}}">{{item.icon}}</view><view class="main"><view>{{item.merchant}}</view><view class="muted sub">{{item.date}} · {{item.category}}</view></view><view class="amount">-¥{{item.amountText}}</view>
     </view>
     <view wx:if="{{!bills.length}}" class="empty">暂无符合条件的账单</view>
   </view>
-  <view class="tip">长按账单可以删除</view>
+  <view class="tip">长按账单可以移动到专项或删除</view>
   <view class="float" bindtap="add">＋</view>
 </view>

@@ -7,7 +7,21 @@
     <view class="setting" bindtap="exportTxt"><text>导出备份 TXT</text><text class="muted">›</text></view>
     <view class="setting" bindtap="importClipboard"><text>从剪贴板导入备份</text><text class="muted">›</text></view>
     <view class="setting" bindtap="importTxt"><text>导入备份 TXT</text><text class="muted">›</text></view>
+    <view class="setting" bindtap="openTrash"><text>垃圾桶</text><text class="muted">{{trashCount}} 笔 ›</text></view>
     <view class="setting danger" bindtap="clearData"><text>清空全部账单</text><text>›</text></view>
   </view>
   <view class="explain">密码用于阻止他人在小程序内查看账单，但不会加密微信本地缓存。清理缓存、卸载或换手机前，请先导出完整备份；新设备可通过导入备份恢复账单、专项、预算和密码配置。</view>
+  <view wx:if="{{trashVisible}}" class="mask" catchtouchmove="noop">
+    <view class="dialog">
+      <view class="dialog-title">垃圾桶</view>
+      <scroll-view scroll-y class="trash-list">
+        <view wx:for="{{trash}}" wx:key="id" class="trash-row">
+          <view class="trash-main"><view>{{item.merchant}}</view><view class="muted detail">{{item.date}} · {{item.category}} · ¥{{item.amountText}}</view></view>
+          <view class="trash-actions"><button size="mini" data-id="{{item.id}}" bindtap="restoreTrash">恢复</button><button size="mini" class="danger-btn" data-id="{{item.id}}" bindtap="deleteTrash">删除</button></view>
+        </view>
+        <view wx:if="{{!trash.length}}" class="empty">垃圾桶是空的</view>
+      </scroll-view>
+      <button bindtap="closeTrash">关闭</button>
+    </view>
+  </view>
 </view>

@@ -4,7 +4,7 @@
     <view class="top"><view><view class="name">{{item.name}}</view><view class="muted date">{{item.start}} 至 {{item.end}}</view></view><view class="tag">{{item.mode}}</view></view>
     <view class="money"><view><text class="muted">已支出 </text><text class="spent">¥{{item.totalText}}</text></view><view><text class="muted">剩余 </text><text class="left">¥{{item.remainingText}}</text></view></view>
     <view class="rail"><view class="fill" style="width:{{item.progress}}%"></view></view>
-    <view class="muted foot">预算 ¥{{item.budgetText}} · {{item.count}} 笔</view>
+    <view class="muted foot">预算 {{item.budgetText}} · {{item.count}} 笔</view>
   </view>
   <view wx:if="{{!projects.length}}" class="empty">还没有自定义账单，创建一个装修或旅行计划吧</view>
 
@@ -15,7 +15,7 @@
       <view class="field"><text>开始日期</text><picker mode="date" value="{{form.start}}" bindchange="startChange"><view>{{form.start}}</view></picker></view>
       <view class="field"><text>结束日期</text><picker mode="date" value="{{form.end}}" bindchange="endChange"><view>{{form.end}}</view></picker></view>
       <view class="field"><text>统计范围</text><picker range="{{modes}}" value="{{modeIndex}}" bindchange="modeChange"><view>{{modes[modeIndex]}}⌄</view></picker></view>
-      <view class="field"><text>预算</text><input type="digit" placeholder="0.00" bindinput="budgetInput" /></view>
+      <view class="field"><text>预算</text><input type="digit" placeholder="留空表示无限预算" bindinput="budgetInput" /></view>
       <view class="buttons"><button bindtap="hideCreate">取消</button><button class="btn-primary" bindtap="create">创建</button></view>
     </view>
   </view>

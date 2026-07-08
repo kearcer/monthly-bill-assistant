@@ -3,8 +3,9 @@ const store = require('../../utils/store')
 function backupText() { return JSON.stringify(store.exportAllData()) }
 
 Page({
-  data: {},
-  onShow() { this.setData({ budget: store.getSettings().budget, hasPassword: store.hasPassword() }) },
+  data: { trashVisible: false, trash: [] },
+  onShow() { this.setData({ budget: store.getSettings().budget, hasPassword: store.hasPassword(), trashCount: store.getTrash().length }) },
+  noop() {},
   saveBudget(e) {
     const budget = Number(e.detail.value)
     if (budget >= 0) { store.saveSettings({ budget }); wx.showToast({ title: '预算已保存' }) }
@@ -13,8 +14,29 @@ Page({
   clearData() {
     wx.showModal({
       title: '清空全部账单',
-      content: '此操作无法恢复，请先导出备份。',
-      success: r => { if (r.confirm) { wx.setStorageSync('mba_bills_v1', []); wx.showToast({ title: '已清空' }) } }
+      content: '账单会暂存到垃圾桶，可在垃圾桶中恢复或彻底删除。',
+      success: r => { if (r.confirm) { const count = store.trashAllBills(); this.onShow(); wx.showToast({ title: `已移入${count}笔`, icon: 'none' }) } }
+    })
+  },
+  openTrash() { this.setData({ trashVisible: true, trash: store.getTrash().map(item => ({ ...item, amountText: Number(item.amount).toFixed(2) })) }) },
+  closeTrash() { this.setData({ trashVisible: false }) },
+  restoreTrash(e) {
+    const result = store.restoreBill(e.currentTarget.dataset.id)
+    wx.showToast({ title: result.ok ? '已恢复' : result.message, icon: 'none' })
+    this.openTrash()
+    this.onShow()
+  },
+  deleteTrash(e) {
+    wx.showModal({
+      title: '彻底删除',
+      content: '彻底删除后无法恢复，确认删除吗？',
+      success: r => {
+        if (r.confirm) {
+          store.deleteTrashedBill(e.currentTarget.dataset.id)
+          this.openTrash()
+          this.onShow()
+        }
+      }
     })
   },
   exportClipboard() {
