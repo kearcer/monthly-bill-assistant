@@ -47,11 +47,17 @@ function addBills(bills) {
   saveBills(bills.map((bill, index) => ({ type: '支出', ...bill, id: `${now}_${index}` })).concat(getBills()))
 }
 function removeBill(id) {
+  return removeBills([id])
+}
+function removeBills(ids) {
+  const selected = new Set(ids)
   const bills = getBills()
-  const bill = bills.find(item => item.id === id)
-  if (!bill) return
-  saveBills(bills.filter(item => item.id !== id))
-  saveTrash([{ ...bill, deletedAt: new Date().toISOString() }].concat(getTrash()))
+  const removed = bills.filter(item => selected.has(item.id))
+  if (!removed.length) return 0
+  const deletedAt = new Date().toISOString()
+  saveBills(bills.filter(item => !selected.has(item.id)))
+  saveTrash(removed.map(item => ({ ...item, deletedAt })).concat(getTrash()))
+  return removed.length
 }
 function updateBill(id, patch) {
   const bills = getBills()
@@ -72,7 +78,7 @@ function restoreBill(id) {
   const bill = trash.find(item => item.id === id)
   if (!bill) return { ok: false, message: '账单不存在' }
   if (getBills().some(item => billKey(item) === billKey(bill))) return { ok: false, message: '恢复失败：账单已存在，建议直接删除' }
-  const { deletedAt, ...restored } = bill
+  const { deletedAt, mergedInto, ...restored } = bill
   saveBills([restored].concat(getBills()))
   saveTrash(trash.filter(item => item.id !== id))
   return { ok: true }
@@ -102,6 +108,41 @@ function unlinkBillFromProject(billId, projectId) {
   if (bill.projectId !== projectId) return { ok: false, message: '这笔账单不是从当前专项移入的' }
   return updateBill(billId, { projectId: '' })
 }
+function unlinkBillsFromProject(ids, projectId) {
+  const selected = new Set(ids)
+  const bills = getBills()
+  let count = 0
+  saveBills(bills.map(item => {
+    if (!selected.has(item.id) || item.projectId !== projectId) return item
+    count++
+    return { ...item, projectId: '' }
+  }))
+  return count
+}
+function mergeBills(ids, projectId) {
+  const uniqueIds = [...new Set(ids)]
+  if (uniqueIds.length < 2) return { ok: false, message: '请至少选择两笔账单' }
+  const bills = getBills()
+  const selected = uniqueIds.map(id => bills.find(item => item.id === id)).filter(Boolean)
+  if (selected.length !== uniqueIds.length) return { ok: false, message: '部分账单不存在' }
+  const type = billType(selected[0])
+  if (selected.some(item => billType(item) !== type)) return { ok: false, message: '只能合并同为支出或同为收入的账单' }
+  if (selected.some(item => item.projectId && item.projectId !== projectId)) return { ok: false, message: '所选账单属于其他专项' }
+  const categories = [...new Set(selected.map(item => item.category))]
+  const merchants = [...new Set(selected.map(item => item.merchant))]
+  const amount = selected.reduce((sum, item) => sum + cents(item.amount), 0) / 100
+  const merged = {
+    id: `${Date.now()}_${Math.random().toString(16).slice(2)}`,
+    merchant: merchants.length === 1 ? merchants[0] : `合并账单（${selected.length}笔）`,
+    amount, type, date: selected.map(item => item.date).sort().pop(), category: categories.length === 1 ? categories[0] : '其他',
+    note: selected.map(item => `${item.merchant} ${amountText(item)}`).join('；').slice(0, 100), projectId
+  }
+  const selectedIds = new Set(uniqueIds)
+  const deletedAt = new Date().toISOString()
+  saveBills([merged].concat(bills.filter(item => !selectedIds.has(item.id))))
+  saveTrash(selected.map(item => ({ ...item, deletedAt, mergedInto: merged.id })).concat(getTrash()))
+  return { ok: true, bill: merged }
+}
 function getProjects() { return wx.getStorageSync(PROJECTS) || [] }
 function getProject(id) { return getProjects().find(item => item.id === id) }
 function addProject(project) {
@@ -113,7 +154,12 @@ function updateProject(id, patch) { wx.setStorageSync(PROJECTS, getProjects().ma
 function removeProject(id) { wx.setStorageSync(PROJECTS, getProjects().filter(item => item.id !== id)) }
 function projectSummary(project) {
   const mode = project.mode || (project.category ? 'category' : 'linked')
-  const bills = getBills().filter(item => item.date.slice(0, 10) >= project.start && item.date.slice(0, 10) <= project.end && (mode === 'all' || (mode === 'category' ? item.category === project.category : item.projectId === project.id)))
+  const excluded = new Set(project.excludedBillIds || [])
+  const bills = getBills().filter(item => item.date.slice(0, 10) >= project.start && item.date.slice(0, 10) <= project.end && !excluded.has(item.id) && (mode === 'all' || (mode === 'category' ? item.category === project.category : item.projectId === project.id)))
+  if (Array.isArray(project.billOrder) && project.billOrder.length) {
+    const positions = Object.fromEntries(project.billOrder.map((id, index) => [id, index]))
+    bills.sort((a, b) => (positions[a.id] === undefined ? Number.MAX_SAFE_INTEGER : positions[a.id]) - (positions[b.id] === undefined ? Number.MAX_SAFE_INTEGER : positions[b.id]))
+  }
   const totalCents = bills.reduce((sum, item) => sum + signedCents(item), 0)
   const total = totalCents / 100
   const byCategory = categories.map(cat => {
@@ -174,4 +220,4 @@ function summarize(month) {
 function ensureSeedData() {
   if (wx.getStorageSync(SETTINGS) === '') saveSettings({ budget: 8000 })
 }
-module.exports = { categories, amountText, getBill, getBills, generalBills, getTrash, getMessages, addMessage, updateMessage, removeMessage, addBill, addBills, removeBill, updateBill, deleteTrashedBill, clearTrash, restoreBill, trashAllBills, linkBillToProject, unlinkBillFromProject, getProjects, getProject, addProject, updateProject, removeProject, projectSummary, getSettings, saveSettings, getCurrentMonth, saveCurrentMonth, exportAllData, importAllData, hasPassword, setPassword, verifyPassword, summarize, monthBills, ensureSeedData }
+module.exports = { categories, amountText, getBill, getBills, generalBills, getTrash, getMessages, addMessage, updateMessage, removeMessage, addBill, addBills, removeBill, removeBills, updateBill, deleteTrashedBill, clearTrash, restoreBill, trashAllBills, linkBillToProject, unlinkBillFromProject, unlinkBillsFromProject, mergeBills, getProjects, getProject, addProject, updateProject, removeProject, projectSummary, getSettings, saveSettings, getCurrentMonth, saveCurrentMonth, exportAllData, importAllData, hasPassword, setPassword, verifyPassword, summarize, monthBills, ensureSeedData }

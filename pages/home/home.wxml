@@ -10,7 +10,7 @@
   <view class="card message-board">
     <view class="collapse-head board-head" data-key="board" bindtap="toggleSection">
       <view><view class="section-title">留言板 <text wx:if="{{activeMessages.length}}" class="active-count">{{activeMessages.length}}</text></view><view class="muted board-date">{{activeMessages.length ? '当前有留言' : '当前时段'}}</view></view>
-      <view class="head-controls"><button class="add-message" aria-label="新增留言" catchtap="openMessageForm">＋</button><text class="chevron">{{sections.board ? '⌃' : '⌄'}}</text></view>
+      <view class="head-controls"><view class="add-message" style="width:58rpx;height:58rpx;min-width:58rpx;max-width:58rpx;min-height:58rpx;max-height:58rpx;border-radius:999rpx" aria-role="button" aria-label="新增留言" catchtap="openMessageForm">+</view><text class="chevron">{{sections.board ? '⌃' : '⌄'}}</text></view>
     </view>
     <view wx:if="{{sections.board}}" class="board-body">
       <view wx:for="{{activeMessages}}" wx:key="id" class="active-message">

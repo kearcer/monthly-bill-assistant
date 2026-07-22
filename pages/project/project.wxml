@@ -1,19 +1,19 @@
-<view class="page detail-page" wx:if="{{project}}">
-  <view class="heading"><view class="project-name">{{project.name}}</view><view class="project-period muted"><text>{{project.start}} 至</text><picker mode="date" value="{{project.end}}" start="{{project.start}}" bindchange="changeEndDate"><view class="end-date">{{project.end}}　⌄</view></picker><text>· {{mode}}</text></view></view>
+<view class="page detail-page {{manageMode ? 'managing' : ''}}" wx:if="{{project}}">
+  <view class="heading"><view class="project-name">{{project.name}}</view><view class="project-period muted"><picker mode="date" value="{{project.start}}" end="{{project.end}}" bindchange="changeStartDate"><view class="editable-date">{{project.start}}　⌄</view></picker><text>至</text><picker mode="date" value="{{project.end}}" start="{{project.start}}" bindchange="changeEndDate"><view class="editable-date">{{project.end}}　⌄</view></picker><text>· {{mode}}</text></view></view>
   <view class="card summary">
     <view class="muted">阶段总支出</view><view class="total">¥{{total}}</view>
     <view class="metrics"><view><view class="muted">预算</view><view>{{budget}}</view></view><view><view class="muted">剩余</view><view class="green">{{remaining}}</view></view><view><view class="muted">账单</view><view>{{count}} 笔</view></view></view>
     <view class="rail"><view class="fill" style="width:{{progress}}%"></view></view><view class="muted used">{{budgetUsedText}}</view>
   </view>
-  <view class="actions"><button bindtap="manual">＋ 手动记账</button><button bindtap="openSourceImport">从总账选择</button><button class="btn-primary" bindtap="aiImport">↥ AI 导入</button></view>
+  <view class="actions"><button bindtap="manual">＋ 手动记账</button><button bindtap="openSourceImport">从总账选择</button><button class="btn-primary" bindtap="aiImport">↥ AI 导入</button><button bindtap="shareProject" disabled="{{sharing}}">↗ {{sharing ? '生成中' : '分享长图'}}</button></view>
   <view class="card panel"><view class="section-title">分类构成</view><view wx:for="{{categories}}" wx:key="name" class="category"><view class="category-line"><text>{{item.icon}} {{item.name}}</text><text>¥{{item.amountText}} · {{item.percent}}%</text></view><view class="cat-rail"><view style="width:{{item.percent}}%;background:{{item.color}}"></view></view></view><view wx:if="{{!categories.length}}" class="empty">暂无支出</view></view>
-  <view class="card panel"><view class="section-title">账单明细</view><view wx:for="{{bills}}" wx:key="id" class="bill" data-id="{{item.id}}" bindtap="operateBill"><view><view>{{item.merchant}}</view><view class="muted bill-meta">{{item.date}} · {{item.category}}</view></view><view class="bill-money">{{item.amountText}}</view></view><view wx:if="{{!bills.length}}" class="empty">暂无账单</view><view wx:if="{{bills.length}}" class="muted bill-tip">点击账单进行操作</view></view>
+  <view class="card panel"><view class="section-title">账单明细</view><view wx:for="{{bills}}" wx:key="id" class="bill {{item.selected ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="operateBill" bindlongpress="startManage"><view wx:if="{{manageMode}}" class="select-dot">{{item.selected ? '✓' : ''}}</view><view class="bill-main"><view>{{item.merchant}}</view><view class="muted bill-meta">{{item.date}} · {{item.category}}</view></view><view class="bill-right"><view class="bill-money">{{item.amountText}}</view><text wx:if="{{developerMode ? !manageMode : false}}" class="edit-bill" data-id="{{item.id}}" catchtap="editBill">修改</text></view><view wx:if="{{manageMode}}" class="order-controls"><text class="order-button" data-id="{{item.id}}" data-step="-1" catchtap="moveBill">↑</text><text class="order-button" data-id="{{item.id}}" data-step="1" catchtap="moveBill">↓</text></view></view><view wx:if="{{!bills.length}}" class="empty">暂无账单</view><view wx:if="{{bills.length}}" class="muted bill-tip">{{manageMode ? '点击选择账单，使用箭头调整顺序' : '点击账单进行操作，长按进入整理模式'}}</view></view>
   <view wx:if="{{importing}}" class="mask" catchtouchmove="noop">
     <view class="dialog">
       <view class="dialog-title">从总账选择</view>
       <view class="source-tools">
         <picker mode="selector" range="{{importCategories}}" value="{{importCategoryIndex}}" bindchange="changeImportCategory"><view class="source-filter">{{importCategories[importCategoryIndex]}}　⌄</view></picker>
-        <input value="{{importKeyword}}" placeholder="搜索商户、备注或分类" bindinput="inputImportKeyword" />
+        <input value="{{importKeyword}}" placeholder="搜索商户、日期、金额或备注" bindinput="inputImportKeyword" />
       </view>
       <scroll-view scroll-y class="source-list">
         <view wx:for="{{sourceVisibleBills}}" wx:key="id" class="source-row">
@@ -25,4 +25,9 @@
       <button bindtap="closeSourceImport">关闭</button>
     </view>
   </view>
+  <view wx:if="{{manageMode}}" class="batch-bar">
+    <view class="batch-head"><text>已选 {{selectedIds.length}} 笔</text><text class="finish-manage" bindtap="finishManage">完成</text></view>
+    <view class="batch-actions"><button bindtap="batchRestore" disabled="{{!selectedIds.length}}">↩ 还原</button><button bindtap="batchMerge" disabled="{{selectedIds.length === 0 || selectedIds.length === 1}}">合并</button><button class="batch-danger" bindtap="batchDelete" disabled="{{!selectedIds.length}}">删除</button></view>
+  </view>
+  <canvas canvas-id="projectShareCanvas" class="share-canvas" style="width:{{shareCanvasWidth}}px;height:{{shareCanvasHeight}}px"></canvas>
 </view>
