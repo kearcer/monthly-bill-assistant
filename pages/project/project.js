@@ -57,9 +57,9 @@ Page({
   shareProject() {
     if (this.data.sharing) return
     wx.showModal({
-      title: '分享专项长图',
-      content: '长图会包含专项汇总和全部账单明细，请确认接收方可信。',
-      confirmText: '生成长图',
+      title: '导出账单图片',
+      content: '图片会包含专项汇总和全部账单明细，并保存到手机相册。',
+      confirmText: '导出图片',
       success: result => { if (result.confirm) this.generateShareImage() }
     })
   },
@@ -153,17 +153,7 @@ Page({
   openShareImage(path) {
     wx.hideLoading()
     this.setData({ sharing: false })
-    const canShare = typeof wx.showShareImageMenu === 'function'
-    const actions = canShare ? ['分享给好友', '保存到相册', '预览长图'] : ['保存到相册', '预览长图']
-    wx.showActionSheet({
-      itemList: actions,
-      success: result => {
-        const action = actions[result.tapIndex]
-        if (action === '分享给好友') return wx.showShareImageMenu({ path, fail: () => wx.previewImage({ urls: [path] }) })
-        if (action === '保存到相册') return this.saveShareImage(path)
-        wx.previewImage({ urls: [path] })
-      }
-    })
+    this.saveShareImage(path)
   },
   saveShareImage(path) {
     wx.showLoading({ title: '正在保存' })
