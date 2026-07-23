@@ -69,7 +69,7 @@ Page({
     const height = 700 + this.data.categories.length * 48 + billsHeight
     this.setData({ sharing: true, shareCanvasWidth: width, shareCanvasHeight: height }, () => {
       wx.showLoading({ title: '正在生成' })
-      setTimeout(() => this.drawShareImage(width, height), 60)
+      try { this.drawShareImage(width, height) } catch (error) { this.shareImageFailed(error) }
     })
   },
   drawShareImage(width, height) {
@@ -141,17 +141,46 @@ Page({
       wx.canvasToTempFilePath({
         canvasId: 'projectShareCanvas', width, height, destWidth: width, destHeight: height, fileType: 'png',
         success: result => this.openShareImage(result.tempFilePath),
-        fail: () => { wx.hideLoading(); this.setData({ sharing: false }); wx.showToast({ title: '长图生成失败', icon: 'none' }) }
+        fail: error => this.shareImageFailed(error)
       }, this)
     })
+  },
+  shareImageFailed(error) {
+    wx.hideLoading()
+    this.setData({ sharing: false })
+    wx.showModal({ title: '长图生成失败', content: error && error.errMsg ? error.errMsg : '请稍后重试或在真机中导出。', showCancel: false })
   },
   openShareImage(path) {
     wx.hideLoading()
     this.setData({ sharing: false })
-    if (typeof wx.showShareImageMenu === 'function') {
-      return wx.showShareImageMenu({ path, fail: () => wx.previewImage({ urls: [path] }) })
-    }
-    wx.previewImage({ urls: [path] })
+    const canShare = typeof wx.showShareImageMenu === 'function'
+    const actions = canShare ? ['分享给好友', '保存到相册', '预览长图'] : ['保存到相册', '预览长图']
+    wx.showActionSheet({
+      itemList: actions,
+      success: result => {
+        const action = actions[result.tapIndex]
+        if (action === '分享给好友') return wx.showShareImageMenu({ path, fail: () => wx.previewImage({ urls: [path] }) })
+        if (action === '保存到相册') return this.saveShareImage(path)
+        wx.previewImage({ urls: [path] })
+      }
+    })
+  },
+  saveShareImage(path) {
+    wx.showLoading({ title: '正在保存' })
+    wx.saveImageToPhotosAlbum({
+      filePath: path,
+      success: () => { wx.hideLoading(); wx.showToast({ title: '已保存到相册' }) },
+      fail: error => {
+        wx.hideLoading()
+        const denied = /auth deny|auth denied/.test((error && error.errMsg) || '')
+        wx.showModal({
+          title: denied ? '需要相册权限' : '保存失败',
+          content: denied ? '请在设置中允许保存到相册。' : ((error && error.errMsg) || '请稍后重试。'),
+          confirmText: denied ? '去设置' : '知道了', showCancel: denied,
+          success: result => { if (denied && result.confirm) wx.openSetting() }
+        })
+      }
+    })
   },
   changeStartDate(e) {
     const start = e.detail.value
@@ -254,6 +283,11 @@ Page({
         wx.showToast({ title: `已删除${count}笔` })
       }
     })
+  },
+  batchEdit() {
+    if (!this.data.developerMode) return
+    if (this.data.selectedIds.length !== 1) return wx.showToast({ title: '请选择一笔账单', icon: 'none' })
+    wx.navigateTo({ url: `/pages/edit/edit?id=${encodeURIComponent(this.data.selectedIds[0])}` })
   },
   batchMerge() {
     const selected = this.data.bills.filter(item => item.selected)
