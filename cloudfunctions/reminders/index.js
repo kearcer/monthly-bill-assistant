@@ -35,6 +35,10 @@ async function removeReminder(openid, localId) {
   return { ok: true }
 }
 
+function ping(openid) {
+  return { ok: true, openid, collection: COLLECTION }
+}
+
 async function sendDueReminders() {
   // ponytail: personal-app batch; paginate here if enabled reminders can exceed 100.
   const result = await db.collection(COLLECTION).where({ enabled: true }).limit(100).get()
@@ -58,6 +62,7 @@ async function sendDueReminders() {
 }
 
 exports.main = async (event) => {
+  if (event && event.action === 'ping') return ping(cloud.getWXContext().OPENID)
   if (event && event.action === 'save') return saveReminder(cloud.getWXContext().OPENID, event.reminder)
   if (event && event.action === 'remove') return removeReminder(cloud.getWXContext().OPENID, event.localId)
   return sendDueReminders()

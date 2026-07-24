@@ -63,6 +63,17 @@ Page({
       success: result => { if (result.confirm) this.generateShareImage() }
     })
   },
+  shareBill(id) {
+    if (this.data.sharing) return
+    const bill = this.data.bills.find(item => item.id === id)
+    if (!bill) return wx.showToast({ title: '账单不存在', icon: 'none' })
+    wx.showModal({
+      title: '保存账单图片',
+      content: '会把这笔专项账单的完整信息保存成图片到手机相册。',
+      confirmText: '保存图片',
+      success: result => { if (result.confirm) this.generateBillImage(bill) }
+    })
+  },
   generateShareImage() {
     const width = 750
     const billsHeight = this.data.bills.reduce((sum, item) => sum + (item.note ? 112 : 88), 0)
@@ -70,6 +81,15 @@ Page({
     this.setData({ sharing: true, shareCanvasWidth: width, shareCanvasHeight: height }, () => {
       wx.showLoading({ title: '正在生成' })
       try { this.drawShareImage(width, height) } catch (error) { this.shareImageFailed(error) }
+    })
+  },
+  generateBillImage(bill) {
+    const width = 750
+    const noteRows = bill.note ? Math.max(1, Math.ceil(String(bill.note).length / 18)) : 0
+    const height = 560 + noteRows * 34
+    this.setData({ sharing: true, shareCanvasWidth: width, shareCanvasHeight: height }, () => {
+      wx.showLoading({ title: '正在生成' })
+      try { this.drawBillImage(width, height, bill) } catch (error) { this.shareImageFailed(error) }
     })
   },
   drawShareImage(width, height) {
@@ -145,6 +165,69 @@ Page({
       }, this)
     })
   },
+  drawBillImage(width, height, bill) {
+    const ctx = wx.createCanvasContext('projectShareCanvas', this)
+    const margin = 48
+    const cardX = 28
+    const cardY = 28
+    const cardWidth = width - 56
+    const labelColor = '#667085'
+    const valueColor = '#101828'
+    let y = 98
+    ctx.setFillStyle('#f4f8ff')
+    ctx.fillRect(0, 0, width, height)
+    ctx.setFillStyle('#ffffff')
+    ctx.fillRect(cardX, cardY, cardWidth, height - 56)
+    canvasText(ctx, this.data.project.name, margin, y, 40, '#101828')
+    canvasText(ctx, '专项账单明细', width - margin, y, 22, '#667085', 'right')
+    y += 44
+    canvasText(ctx, `${this.data.project.start} 至 ${this.data.project.end} · ${this.data.mode}`, margin, y, 22, '#667085')
+    y += 70
+    canvasText(ctx, bill.merchant || '未知商户', margin, y, 38, valueColor)
+    canvasText(ctx, bill.amountText, width - margin, y, 38, bill.type === '收入' ? '#087443' : '#d92d20', 'right')
+    y += 34
+    ctx.beginPath()
+    ctx.setStrokeStyle('#e4e7ec')
+    ctx.moveTo(margin, y)
+    ctx.lineTo(width - margin, y)
+    ctx.stroke()
+    y += 52
+    const fields = [
+      ['交易时间', bill.date],
+      ['收支类型', bill.type || '支出'],
+      ['分类', bill.category],
+      ['所属专项', this.data.project.name],
+      ['专项阶段', `${this.data.project.start} 至 ${this.data.project.end}`]
+    ]
+    fields.forEach(item => {
+      canvasText(ctx, item[0], margin, y, 22, labelColor)
+      ctx.setFontSize(25)
+      canvasText(ctx, clippedText(ctx, item[1], width - margin * 2 - 160), margin + 160, y, 25, valueColor)
+      y += 54
+    })
+    if (bill.note) {
+      canvasText(ctx, '备注', margin, y, 22, labelColor)
+      const chars = [...String(bill.note)]
+      const lines = []
+      while (chars.length) lines.push(chars.splice(0, 18).join(''))
+      lines.forEach((line, index) => canvasText(ctx, line, margin + 160, y + index * 34, 25, valueColor))
+      y += lines.length * 34 + 20
+    }
+    ctx.beginPath()
+    ctx.setStrokeStyle('#e4e7ec')
+    ctx.moveTo(margin, height - 112)
+    ctx.lineTo(width - margin, height - 112)
+    ctx.stroke()
+    canvasText(ctx, `导出时间 ${new Date().toLocaleString()}`, margin, height - 72, 20, '#98a2b3')
+    canvasText(ctx, '月度账单助手', width - margin, height - 72, 20, '#98a2b3', 'right')
+    ctx.draw(false, () => {
+      wx.canvasToTempFilePath({
+        canvasId: 'projectShareCanvas', width, height, destWidth: width, destHeight: height, fileType: 'png',
+        success: result => this.openShareImage(result.tempFilePath),
+        fail: error => this.shareImageFailed(error)
+      }, this)
+    })
+  },
   shareImageFailed(error) {
     wx.hideLoading()
     this.setData({ sharing: false })
@@ -205,6 +288,7 @@ Page({
     const bill = this.data.bills.find(item => item.id === id)
     if (!bill) return wx.showToast({ title: '账单不存在', icon: 'none' })
     const actions = []
+    actions.push({ name: '保存成图片', run: () => this.shareBill(id) })
     if (this.data.developerMode) actions.push({ name: '修改账单', run: () => wx.navigateTo({ url: `/pages/edit/edit?id=${encodeURIComponent(id)}` }) })
     if (bill.projectId === this.id) actions.push({ name: '恢复到原来账单', run: () => this.restoreBill(id) })
     actions.push({ name: '删除账单', run: () => this.removeBill(id) })

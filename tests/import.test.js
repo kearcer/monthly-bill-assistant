@@ -6,6 +6,8 @@ if (!bills[0].needsDateConfirmation) throw new Error('仅到天的账单未标�
 const precise = parseImport('{"month":"2026-07","bills":[{"date":"2026-07-23 08:45:16","merchant":"星巴克","amount":38,"type":"支出","category":"餐饮","note":""}]}')
 if (precise[0].needsDateConfirmation) throw new Error('秒级账单不应要求确认')
 if (parseImport('{"month":"2026-07","bills":[]}').length !== 0) throw new Error('空账单解析失败')
+const filteredZero = parseImport('{"month":"2026-07","bills":[{"date":"2026-07-23 08:45:16","merchant":"免单","amount":0,"type":"支出","category":"餐饮","note":""},{"date":"2026-07-23 09:00:00","merchant":"早餐","amount":12,"type":"支出","category":"餐饮","note":""}]}')
+if (filteredZero.length !== 1 || filteredZero[0].merchant !== '早餐') throw new Error('0 元账单应被忽略')
 const project = parseImport('{"project":"装修","bills":[{"date":"2026-06-01","merchant":"建材城","amount":800,"type":"支出","category":"居家","note":"瓷砖"}]}', { projectId:'p1', projectName:'装修', start:'2026-05-01', end:'2026-08-31' })
 if (project[0].projectId !== 'p1') throw new Error('专项账单关联失败')
 try { parseImport('{"month":"2026-06","bills":[]}', { month:'2026-07' }); throw new Error('月份约束失效') } catch (e) { if (e.message === '月份约束失效') throw e }

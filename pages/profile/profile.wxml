@@ -10,6 +10,17 @@
     <view class="setting" bindtap="openTrash"><text>垃圾桶</text><text class="muted">{{trashCount}} 笔 ›</text></view>
     <view class="setting danger" bindtap="clearData"><text>清空全部账单</text><text>›</text></view>
   </view>
+  <view class="card settings notice-settings">
+    <view class="setting notice-summary"><view><view>留言板微信通知</view><view class="muted detail">{{noticeConfigReady ? noticeConfigLabel : '填写后可在留言板里开启微信通知'}}</view></view><text class="muted">{{noticeConfigReady ? '已就绪' : '未完成'}}</text></view>
+    <view class="setting setting-field"><view class="field-label">云开发环境 ID</view><input value="{{noticeConfigForm.envId}}" data-key="envId" placeholder="例如 env-xxx" bindinput="inputNoticeConfig" /></view>
+    <view class="setting setting-field"><view class="field-label">订阅消息模板 ID</view><input value="{{noticeConfigForm.templateId}}" data-key="templateId" placeholder="例如 tmpl123" bindinput="inputNoticeConfig" /></view>
+    <view class="setting setting-field"><view class="field-label">提醒内容字段名</view><input value="{{noticeConfigForm.textKey}}" data-key="textKey" placeholder="thing1" bindinput="inputNoticeConfig" /></view>
+    <view class="setting setting-field"><view class="field-label">提醒时间字段名</view><input value="{{noticeConfigForm.timeKey}}" data-key="timeKey" placeholder="time2" bindinput="inputNoticeConfig" /></view>
+    <view class="setting developer-setting"><view><view>长期订阅模板</view><view class="muted detail">只有模板本身支持长期订阅时才开启</view></view><switch color="#1677ff" checked="{{noticeConfigForm.longTermSubscription}}" bindchange="toggleNoticeLongTerm" /></view>
+    <view class="notice-actions"><button bindtap="testNoticeConfig">测试配置</button><button class="btn-primary" bindtap="saveNoticeConfig">保存配置</button></view>
+    <button class="danger-btn notice-delete" bindtap="clearNoticeConfig">删除通知配置</button>
+    <view class="muted notice-tip">测试只检查云开发环境和 reminders 云函数是否可用，不会发送通知。</view>
+  </view>
   <view class="card settings dev-tools">
     <view class="setting developer-setting">
       <view><view>开发者模式</view><view class="muted detail">开启后才显示账单修改入口</view></view>

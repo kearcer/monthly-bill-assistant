@@ -97,6 +97,7 @@
       <view class="form-row"><text>开始时间</text><picker mode="time" value="{{messageForm.startTime}}" bindchange="changeStartTime"><view>{{messageForm.startTime}}　⌄</view></picker></view>
       <view class="form-row"><text>结束时间</text><picker mode="time" value="{{messageForm.endTime}}" bindchange="changeEndTime"><view>{{messageForm.endTime}}　⌄</view></picker></view>
       <view class="form-row"><view><view>微信通知</view><view class="muted notice-help">{{cloudNoticeAvailable ? cloudNoticeLabel : '配置云开发后可用'}}</view></view><switch color="#1677ff" checked="{{messageForm.notify}}" disabled="{{!cloudNoticeAvailable}}" bindchange="toggleMessageNotify" /></view>
+      <view class="notice-config-entry"><view class="muted notice-config-text">{{cloudNoticeHint}}</view><button size="mini" class="notice-config-btn" bindtap="openNoticeSettings">{{cloudNoticeAvailable ? '管理配置' : '去配置'}}</button></view>
       <view class="dialog-actions"><button bindtap="closeMessageForm">取消</button><button class="btn-primary" bindtap="saveMessage">添加</button></view>
     </view>
   </view>
