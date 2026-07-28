@@ -1,4 +1,5 @@
 const store = require('../../utils/store')
+const { SORT_OPTIONS, sortBills } = require('../../utils/bill-sort')
 
 function money(value) { return Number(value || 0).toFixed(2) }
 function formatBill(bill) { return { ...bill, amountText: store.amountText(bill) } }
@@ -28,6 +29,8 @@ Page({
     importCategories: ['全部'].concat(store.categories.map(v => v.name)),
     sourceBills: [],
     sourceVisibleBills: [],
+    sortOptions: SORT_OPTIONS,
+    sortIndex: 0,
     manageMode: false,
     selectedIds: [],
     sharing: false,
@@ -49,9 +52,10 @@ Page({
       project, developerMode: !!store.getSettings().developerMode, mode, total: money(s.total), budget: unlimited ? '无限' : `¥${money(budget)}`, remaining: unlimited ? '无限' : `¥${money(Math.max(0, budget - s.total))}`,
       count: s.bills.length, progress, budgetUsedText: unlimited ? '无限预算，不计算使用率' : `预算使用 ${progress}%`,
       categories: s.byCategory.sort((a, b) => b.amount - a.amount).map(v => ({ ...v, amountText: money(v.amount) })),
-      bills: s.bills.map(item => ({ ...formatBill(item), selected: false })), manageMode: false, selectedIds: []
+      bills: sortBills(s.bills.map(item => ({ ...formatBill(item), selected: false })), this.data.sortIndex), manageMode: false, selectedIds: []
     })
   },
+  changeBillSort(e) { this.setData({ sortIndex: Number(e.detail.value) }, () => this.load()) },
   manual() { wx.navigateTo({ url: `/pages/edit/edit?projectId=${this.id}` }) },
   aiImport() { wx.navigateTo({ url: `/pages/import/import?projectId=${this.id}` }) },
   shareProject() {

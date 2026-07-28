@@ -1,15 +1,6 @@
 const store = require('../../utils/store')
 function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` }
 function nowTime() { const d = new Date(); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}` }
-function defaultDateInMonth(month) {
-  if (!/^\d{4}-\d{2}$/.test(month || '')) return today()
-  const now = new Date()
-  const year = Number(month.slice(0, 4))
-  const mon = Number(month.slice(5, 7))
-  const lastDay = new Date(year, mon, 0).getDate()
-  const day = year === now.getFullYear() && mon === now.getMonth() + 1 ? Math.min(now.getDate(), lastDay) : 1
-  return `${month}-${String(day).padStart(2, '0')}`
-}
 Page({
   data: { billId: '', editing: false, merchant: '', amount: '', dateDay: today(), time: nowTime(), typeNames: ['支出', '收入'], typeIndex: 0, categoryNames: store.categories.map(v => v.name), categoryIndex: 5, image: '', projectId: '', projectName: '', projectCategory: '', projectStart: '', projectEnd: '' },
   onLoad(q) {
@@ -28,8 +19,7 @@ Page({
     const category = decodeURIComponent(q.category || '')
     const project = q.projectId ? store.getProject(q.projectId) : null
     const index = this.data.categoryNames.indexOf(category || (project && project.category))
-    const dateDay = project && (today() < project.start || today() > project.end) ? project.start : defaultDateInMonth(decodeURIComponent(q.month || ''))
-    this.setData({ merchant: decodeURIComponent(q.merchant || ''), amount: q.amount || '', dateDay, categoryIndex: index < 0 ? 5 : index, image: decodeURIComponent(q.image || ''), projectId: q.projectId || '', projectName:project?project.name:'', projectCategory:project?project.category:'', projectStart:project?project.start:'', projectEnd:project?project.end:'' })
+    this.setData({ merchant: decodeURIComponent(q.merchant || ''), amount: q.amount || '', dateDay: today(), time: nowTime(), categoryIndex: index < 0 ? 5 : index, image: decodeURIComponent(q.image || ''), projectId: q.projectId || '', projectName:project?project.name:'', projectCategory:project?project.category:'', projectStart:project?project.start:'', projectEnd:project?project.end:'' })
   },
   inputMerchant(e){this.setData({merchant:e.detail.value})}, inputAmount(e){this.setData({amount:e.detail.value})},
   changeDate(e){this.setData({dateDay:e.detail.value})}, inputTime(e){this.setData({time:e.detail.value})}, changeType(e){this.setData({typeIndex:Number(e.detail.value)})}, changeCategory(e){this.setData({categoryIndex:Number(e.detail.value)})},

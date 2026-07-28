@@ -3,7 +3,6 @@ const SETTINGS = 'mba_settings_v1'
 const SECURITY = 'mba_security_v1'
 const PROJECTS = 'mba_projects_v1'
 const TRASH = 'mba_trash_v1'
-const MESSAGES = 'mba_messages_v1'
 
 const categories = [
   { name: '餐饮', icon: '餐', color: '#ff8a2a' },
@@ -28,14 +27,6 @@ function saveBills(items) { wx.setStorageSync(BILLS, items) }
 function getBill(id) { return getBills().find(item => item.id === id) }
 function getTrash() { return wx.getStorageSync(TRASH) || [] }
 function saveTrash(items) { wx.setStorageSync(TRASH, items) }
-function getMessages() { return wx.getStorageSync(MESSAGES) || [] }
-function addMessage(message) {
-  const item = { ...message, id: `${Date.now()}_${Math.random().toString(16).slice(2)}` }
-  wx.setStorageSync(MESSAGES, [item].concat(getMessages()))
-  return item
-}
-function updateMessage(id, patch) { wx.setStorageSync(MESSAGES, getMessages().map(item => item.id === id ? { ...item, ...patch, id } : item)) }
-function removeMessage(id) { wx.setStorageSync(MESSAGES, getMessages().filter(item => item.id !== id)) }
 function billKey(item) { return `${item.date}|${billType(item)}|${Math.round(Number(item.amount) * 100)}` }
 function addBill(bill) {
   const items = getBills()
@@ -173,7 +164,7 @@ function saveSettings(value) { wx.setStorageSync(SETTINGS, { ...getSettings(), .
 function getCurrentMonth() { return getSettings().currentMonth || defaultMonth() }
 function saveCurrentMonth(month) { saveSettings({ currentMonth: month }) }
 function exportAllData() {
-  return { app: 'monthly-bill-assistant', version: 1, exportedAt: new Date().toISOString(), bills: getBills(), trash: getTrash(), projects: getProjects(), messages: getMessages(), settings: getSettings(), security: wx.getStorageSync(SECURITY) || null }
+  return { app: 'monthly-bill-assistant', version: 1, exportedAt: new Date().toISOString(), bills: getBills(), trash: getTrash(), projects: getProjects(), settings: getSettings(), security: wx.getStorageSync(SECURITY) || null }
 }
 function importAllData(data) {
   if (!data || data.app !== 'monthly-bill-assistant' || !Array.isArray(data.bills)) throw new Error('备份文件格式不正确')
@@ -181,7 +172,6 @@ function importAllData(data) {
   wx.setStorageSync(BILLS, bills)
   wx.setStorageSync(TRASH, Array.isArray(data.trash) ? data.trash : [])
   wx.setStorageSync(PROJECTS, Array.isArray(data.projects) ? data.projects : [])
-  wx.setStorageSync(MESSAGES, Array.isArray(data.messages) ? data.messages.map(item => ({ ...item, notify: false })) : [])
   wx.setStorageSync(SETTINGS, data.settings && typeof data.settings === 'object' ? data.settings : { budget: 8000 })
   if (data.security) wx.setStorageSync(SECURITY, data.security)
   else wx.removeStorageSync(SECURITY)
@@ -220,4 +210,4 @@ function summarize(month) {
 function ensureSeedData() {
   if (wx.getStorageSync(SETTINGS) === '') saveSettings({ budget: 8000 })
 }
-module.exports = { categories, amountText, getBill, getBills, generalBills, getTrash, getMessages, addMessage, updateMessage, removeMessage, addBill, addBills, removeBill, removeBills, updateBill, deleteTrashedBill, clearTrash, restoreBill, trashAllBills, linkBillToProject, unlinkBillFromProject, unlinkBillsFromProject, mergeBills, getProjects, getProject, addProject, updateProject, removeProject, projectSummary, getSettings, saveSettings, getCurrentMonth, saveCurrentMonth, exportAllData, importAllData, hasPassword, setPassword, verifyPassword, summarize, monthBills, ensureSeedData }
+module.exports = { categories, amountText, getBill, getBills, generalBills, getTrash, addBill, addBills, removeBill, removeBills, updateBill, deleteTrashedBill, clearTrash, restoreBill, trashAllBills, linkBillToProject, unlinkBillFromProject, unlinkBillsFromProject, mergeBills, getProjects, getProject, addProject, updateProject, removeProject, projectSummary, getSettings, saveSettings, getCurrentMonth, saveCurrentMonth, exportAllData, importAllData, hasPassword, setPassword, verifyPassword, summarize, monthBills, ensureSeedData }
