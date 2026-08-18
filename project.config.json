@@ -3,6 +3,7 @@
   "packOptions": { "ignore": [] },
   "setting": { "es6": true, "enhance": true, "minified": true },
   "compileType": "miniprogram",
+  "cloudfunctionRoot": "cloudfunctions/",
   "appid": "touristappid",
   "projectname": "monthly-bill-assistant"
 }

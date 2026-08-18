@@ -10,10 +10,10 @@
 
   <view wx:else class="card preview-card">
     <view class="preview-title">待导入 {{bills.length}} 笔</view>
-    <view wx:if="{{skippedDuplicates}}" class="duplicate-tip">已自动跳过 {{skippedDuplicates}} 笔日期和金额相同的重复账单</view>
+    <view wx:if="{{skippedDuplicates}}" class="duplicate-tip">已跳过 {{skippedDuplicates}} 笔交易时间和金额相同的账单，不会重复导入</view>
     <view wx:for="{{bills}}" wx:key="index" class="bill-row">
       <view class="bill-main"><view>{{item.merchant}}</view><view class="muted detail">{{item.date}} · {{item.category}}</view></view>
-      <view class="amount">¥{{item.amountText}}</view><view class="remove" bindtap="remove" data-index="{{index}}">×</view>
+      <view class="amount">{{item.amountText}}</view><view class="remove" bindtap="remove" data-index="{{index}}">×</view>
     </view>
     <view class="buttons"><button bindtap="reset">重新粘贴</button><button class="btn-primary" bindtap="save">确认导入</button></view>
   </view>
@@ -25,7 +25,7 @@
       <view class="select-actions"><text data-selected="true" bindtap="setAllDays">本页全选</text><text data-selected="false" bindtap="setAllDays">本页取消</text></view>
       <scroll-view scroll-y class="confirm-list">
         <checkbox-group wx:for="{{displayedDayOnlyBills}}" wx:key="sourceIndex" data-index="{{item.confirmIndex}}" bindchange="toggleDay">
-          <label class="confirm-row"><checkbox value="yes" checked="{{item.confirmed}}" color="#1677ff"/><view><view>{{item.merchant}} · ¥{{item.amountText}} <text wx:if="{{item.potentialDuplicate}}" class="duplicate-warning">疑似重复</text></view><view class="muted detail">{{item.date}} · {{item.category}}</view></view></label>
+          <label class="confirm-row"><checkbox value="yes" checked="{{item.confirmed}}" color="#1677ff"/><view><view>{{item.merchant}} · {{item.amountText}} <text wx:if="{{item.potentialDuplicate}}" class="duplicate-warning">疑似重复</text></view><view class="muted detail">{{item.date}} · {{item.category}}</view></view></label>
         </checkbox-group>
       </scroll-view>
       <view class="pager"><button size="mini" data-step="-1" bindtap="changeDayPage">上一页</button><text>{{dayConfirmPageText}} / {{dayConfirmPages}}</text><button size="mini" data-step="1" bindtap="changeDayPage">下一页</button></view>

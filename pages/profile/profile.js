@@ -4,11 +4,20 @@ function backupText() { return JSON.stringify(store.exportAllData()) }
 
 Page({
   data: { trashVisible: false, trash: [] },
-  onShow() { this.setData({ budget: store.getSettings().budget, hasPassword: store.hasPassword(), trashCount: store.getTrash().length }) },
+  onShow() {
+    const settings = store.getSettings()
+    this.setData({ budget: settings.budget, developerMode: !!settings.developerMode, hasPassword: store.hasPassword(), trashCount: store.getTrash().length })
+  },
   noop() {},
   saveBudget(e) {
     const budget = Number(e.detail.value)
     if (budget >= 0) { store.saveSettings({ budget }); wx.showToast({ title: '预算已保存' }) }
+  },
+  toggleDeveloperMode(e) {
+    const developerMode = !!e.detail.value
+    store.saveSettings({ developerMode })
+    this.setData({ developerMode })
+    wx.showToast({ title: developerMode ? '开发者模式已开启' : '开发者模式已关闭', icon: 'none' })
   },
   password() { wx.navigateTo({ url: '/pages/lock/lock?mode=' + (this.data.hasPassword ? 'change' : 'setup') }) },
   clearData() {
@@ -18,8 +27,22 @@ Page({
       success: r => { if (r.confirm) { const count = store.trashAllBills(); this.onShow(); wx.showToast({ title: `已移入${count}笔`, icon: 'none' }) } }
     })
   },
-  openTrash() { this.setData({ trashVisible: true, trash: store.getTrash().map(item => ({ ...item, amountText: Number(item.amount).toFixed(2) })) }) },
+  openTrash() { this.setData({ trashVisible: true, trash: store.getTrash().map(item => ({ ...item, amountText: store.amountText(item) })) }) },
   closeTrash() { this.setData({ trashVisible: false }) },
+  clearTrash() {
+    if (!this.data.trash.length) return
+    wx.showModal({
+      title: '清空垃圾桶',
+      content: '清空后将彻底删除垃圾桶中的全部项目，且无法恢复，确认继续吗？',
+      success: r => {
+        if (!r.confirm) return
+        const count = store.clearTrash()
+        this.openTrash()
+        this.onShow()
+        wx.showToast({ title: `已清空${count}项`, icon: 'none' })
+      }
+    })
+  },
   restoreTrash(e) {
     const result = store.restoreBill(e.currentTarget.dataset.id)
     wx.showToast({ title: result.ok ? '已恢复' : result.message, icon: 'none' })

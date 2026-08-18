@@ -3,6 +3,7 @@ const SETTINGS = 'mba_settings_v1'
 const SECURITY = 'mba_security_v1'
 const PROJECTS = 'mba_projects_v1'
 const TRASH = 'mba_trash_v1'
+const MESSAGES = 'mba_messages_v1'
 
 const categories = [
   { name: '餐饮', icon: '餐', color: '#ff8a2a' },
@@ -14,6 +15,9 @@ const categories = [
 ]
 
 function cents(value) { return Math.round(Number(value || 0) * 100) }
+function billType(item) { return item && item.type === '收入' ? '收入' : '支出' }
+function signedCents(item) { return billType(item) === '收入' ? -cents(item.amount) : cents(item.amount) }
+function amountText(item) { return `${billType(item) === '收入' ? '+' : '-'}¥${(cents(item.amount) / 100).toFixed(2)}` }
 function defaultMonth() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
@@ -21,17 +25,26 @@ function defaultMonth() {
 
 function getBills() { return wx.getStorageSync(BILLS) || [] }
 function saveBills(items) { wx.setStorageSync(BILLS, items) }
+function getBill(id) { return getBills().find(item => item.id === id) }
 function getTrash() { return wx.getStorageSync(TRASH) || [] }
 function saveTrash(items) { wx.setStorageSync(TRASH, items) }
-function billKey(item) { return `${item.date}|${Math.round(Number(item.amount) * 100)}|${item.merchant}` }
+function getMessages() { return wx.getStorageSync(MESSAGES) || [] }
+function addMessage(message) {
+  const item = { ...message, id: `${Date.now()}_${Math.random().toString(16).slice(2)}` }
+  wx.setStorageSync(MESSAGES, [item].concat(getMessages()))
+  return item
+}
+function updateMessage(id, patch) { wx.setStorageSync(MESSAGES, getMessages().map(item => item.id === id ? { ...item, ...patch, id } : item)) }
+function removeMessage(id) { wx.setStorageSync(MESSAGES, getMessages().filter(item => item.id !== id)) }
+function billKey(item) { return `${item.date}|${billType(item)}|${Math.round(Number(item.amount) * 100)}` }
 function addBill(bill) {
   const items = getBills()
-  items.unshift({ ...bill, id: `${Date.now()}_${Math.random().toString(16).slice(2)}` })
+  items.unshift({ type: '支出', ...bill, id: `${Date.now()}_${Math.random().toString(16).slice(2)}` })
   saveBills(items)
 }
 function addBills(bills) {
   const now = Date.now()
-  saveBills(bills.map((bill, index) => ({ ...bill, id: `${now}_${index}` })).concat(getBills()))
+  saveBills(bills.map((bill, index) => ({ type: '支出', ...bill, id: `${now}_${index}` })).concat(getBills()))
 }
 function removeBill(id) {
   const bills = getBills()
@@ -40,7 +53,20 @@ function removeBill(id) {
   saveBills(bills.filter(item => item.id !== id))
   saveTrash([{ ...bill, deletedAt: new Date().toISOString() }].concat(getTrash()))
 }
+function updateBill(id, patch) {
+  const bills = getBills()
+  const index = bills.findIndex(item => item.id === id)
+  if (index < 0) return { ok: false, message: '账单不存在' }
+  bills[index] = { ...bills[index], ...patch, id }
+  saveBills(bills)
+  return { ok: true, bill: bills[index] }
+}
 function deleteTrashedBill(id) { saveTrash(getTrash().filter(item => item.id !== id)) }
+function clearTrash() {
+  const count = getTrash().length
+  saveTrash([])
+  return count
+}
 function restoreBill(id) {
   const trash = getTrash()
   const bill = trash.find(item => item.id === id)
@@ -64,11 +90,17 @@ function linkBillToProject(billId, projectId) {
   const index = bills.findIndex(item => item.id === billId)
   if (index < 0) return { ok: false, message: '账单不存在' }
   if (bills[index].projectId === projectId) return { ok: false, message: '这笔账单已经导入过了' }
-  if (bills.some(item => item.projectId === projectId && billKey(item) === billKey(bills[index]))) return { ok: false, message: '专项中已有相同账单，不能重复导入' }
+  if (bills.some(item => item.projectId === projectId && billKey(item) === billKey(bills[index]))) return { ok: false, message: '交易时间和金额相同，不能重复导入' }
   if (bills[index].projectId) return { ok: false, message: '这笔账单已关联到其他专项' }
   bills[index] = { ...bills[index], projectId }
   saveBills(bills)
   return { ok: true }
+}
+function unlinkBillFromProject(billId, projectId) {
+  const bill = getBill(billId)
+  if (!bill) return { ok: false, message: '账单不存在' }
+  if (bill.projectId !== projectId) return { ok: false, message: '这笔账单不是从当前专项移入的' }
+  return updateBill(billId, { projectId: '' })
 }
 function getProjects() { return wx.getStorageSync(PROJECTS) || [] }
 function getProject(id) { return getProjects().find(item => item.id === id) }
@@ -82,20 +114,20 @@ function removeProject(id) { wx.setStorageSync(PROJECTS, getProjects().filter(it
 function projectSummary(project) {
   const mode = project.mode || (project.category ? 'category' : 'linked')
   const bills = getBills().filter(item => item.date.slice(0, 10) >= project.start && item.date.slice(0, 10) <= project.end && (mode === 'all' || (mode === 'category' ? item.category === project.category : item.projectId === project.id)))
-  const totalCents = bills.reduce((sum, item) => sum + cents(item.amount), 0)
+  const totalCents = bills.reduce((sum, item) => sum + signedCents(item), 0)
   const total = totalCents / 100
   const byCategory = categories.map(cat => {
-    const amount = bills.filter(item => item.category === cat.name).reduce((sum, item) => sum + cents(item.amount), 0) / 100
+    const amount = bills.filter(item => item.category === cat.name).reduce((sum, item) => sum + signedCents(item), 0) / 100
     return { ...cat, amount, percent: total ? Math.round(amount / total * 1000) / 10 : 0 }
   }).filter(item => item.amount > 0)
   return { bills, total, byCategory }
 }
-function getSettings() { return wx.getStorageSync(SETTINGS) || { budget: 8000 } }
+function getSettings() { return { budget: 8000, developerMode: false, ...(wx.getStorageSync(SETTINGS) || {}) } }
 function saveSettings(value) { wx.setStorageSync(SETTINGS, { ...getSettings(), ...value }) }
 function getCurrentMonth() { return getSettings().currentMonth || defaultMonth() }
 function saveCurrentMonth(month) { saveSettings({ currentMonth: month }) }
 function exportAllData() {
-  return { app: 'monthly-bill-assistant', version: 1, exportedAt: new Date().toISOString(), bills: getBills(), trash: getTrash(), projects: getProjects(), settings: getSettings(), security: wx.getStorageSync(SECURITY) || null }
+  return { app: 'monthly-bill-assistant', version: 1, exportedAt: new Date().toISOString(), bills: getBills(), trash: getTrash(), projects: getProjects(), messages: getMessages(), settings: getSettings(), security: wx.getStorageSync(SECURITY) || null }
 }
 function importAllData(data) {
   if (!data || data.app !== 'monthly-bill-assistant' || !Array.isArray(data.bills)) throw new Error('备份文件格式不正确')
@@ -103,6 +135,7 @@ function importAllData(data) {
   wx.setStorageSync(BILLS, bills)
   wx.setStorageSync(TRASH, Array.isArray(data.trash) ? data.trash : [])
   wx.setStorageSync(PROJECTS, Array.isArray(data.projects) ? data.projects : [])
+  wx.setStorageSync(MESSAGES, Array.isArray(data.messages) ? data.messages.map(item => ({ ...item, notify: false })) : [])
   wx.setStorageSync(SETTINGS, data.settings && typeof data.settings === 'object' ? data.settings : { budget: 8000 })
   if (data.security) wx.setStorageSync(SECURITY, data.security)
   else wx.removeStorageSync(SECURITY)
@@ -124,20 +157,21 @@ function verifyPassword(value) {
   return !!saved && saved.digest === hash(value, saved.salt)
 }
 function monthOf(date) { return String(date).slice(0, 7) }
-function monthBills(month) { return getBills().filter(item => monthOf(item.date) === month) }
+function generalBills() { return getBills().filter(item => !item.projectId) }
+function monthBills(month) { return generalBills().filter(item => monthOf(item.date) === month) }
 function summarize(month) {
   const bills = monthBills(month)
-  const totalCents = bills.reduce((sum, item) => sum + cents(item.amount), 0)
+  const totalCents = bills.reduce((sum, item) => sum + signedCents(item), 0)
   const total = totalCents / 100
   const byCategory = categories.map(cat => {
-    const amount = bills.filter(item => item.category === cat.name).reduce((sum, item) => sum + cents(item.amount), 0) / 100
+    const amount = bills.filter(item => item.category === cat.name).reduce((sum, item) => sum + signedCents(item), 0) / 100
     return { ...cat, amount, percent: total ? Math.round(amount / total * 1000) / 10 : 0 }
   }).filter(item => item.amount > 0)
   const byDay = {}
-  bills.forEach(item => { const day = Number(item.date.slice(8, 10)); byDay[day] = ((byDay[day] || 0) * 100 + cents(item.amount)) / 100 })
+  bills.forEach(item => { const day = Number(item.date.slice(8, 10)); byDay[day] = ((byDay[day] || 0) * 100 + signedCents(item)) / 100 })
   return { bills, total, byCategory, byDay }
 }
 function ensureSeedData() {
   if (wx.getStorageSync(SETTINGS) === '') saveSettings({ budget: 8000 })
 }
-module.exports = { categories, getBills, getTrash, addBill, addBills, removeBill, deleteTrashedBill, restoreBill, trashAllBills, linkBillToProject, getProjects, getProject, addProject, updateProject, removeProject, projectSummary, getSettings, saveSettings, getCurrentMonth, saveCurrentMonth, exportAllData, importAllData, hasPassword, setPassword, verifyPassword, summarize, monthBills, ensureSeedData }
+module.exports = { categories, amountText, getBill, getBills, generalBills, getTrash, getMessages, addMessage, updateMessage, removeMessage, addBill, addBills, removeBill, updateBill, deleteTrashedBill, clearTrash, restoreBill, trashAllBills, linkBillToProject, unlinkBillFromProject, getProjects, getProject, addProject, updateProject, removeProject, projectSummary, getSettings, saveSettings, getCurrentMonth, saveCurrentMonth, exportAllData, importAllData, hasPassword, setPassword, verifyPassword, summarize, monthBills, ensureSeedData }

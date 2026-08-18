@@ -23,11 +23,12 @@ function parseImport(text, scope = {}) {
     if (scope.projectName && (bill.date.slice(0, 10) < scope.start || bill.date.slice(0, 10) > scope.end)) throw new Error(`第 ${number} 笔日期不在专项账单阶段内`)
     if (!scope.projectName && !scope.multiMonth && bill.date.slice(0, 7) !== data.month) throw new Error(`第 ${number} 笔日期不属于 ${data.month}`)
     if (typeof bill.merchant !== 'string' || !bill.merchant.trim()) throw new Error(`第 ${number} 笔缺少商户名称`)
-    const amount = Number(bill.amount)
-    if (!Number.isFinite(amount) || amount <= 0) throw new Error(`第 ${number} 笔金额必须是正数`)
+    if (bill.type !== '支出' && bill.type !== '收入') throw new Error(`第 ${number} 笔 type 必须是支出或收入`)
+    const amount = Math.abs(Number(bill.amount))
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error(`第 ${number} 笔金额必须是有效数字`)
     if (!CATEGORIES.includes(bill.category)) throw new Error(`第 ${number} 笔分类不在允许范围内`)
     if (scope.category && bill.category !== scope.category) throw new Error(`第 ${number} 笔分类必须是${scope.category}`)
-    const result = { date: bill.date, merchant: bill.merchant.trim().slice(0, 40), amount: Math.round(amount * 100) / 100, category: bill.category, note: String(bill.note || '').trim().slice(0, 100), needsDateConfirmation: bill.date.length === 10 }
+    const result = { date: bill.date, merchant: bill.merchant.trim().slice(0, 40), amount: Math.round(amount * 100) / 100, type: bill.type, category: bill.category, note: String(bill.note || '').trim().slice(0, 100), needsDateConfirmation: bill.date.length === 10 }
     if (scope.projectId) result.projectId = scope.projectId
     return result
   })

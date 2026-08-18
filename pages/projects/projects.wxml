@@ -2,7 +2,7 @@
   <view class="header"><view><view class="title-small">专项支出</view><view class="muted intro">装修、旅行或指定分类的阶段统计</view></view><button class="add" bindtap="showCreate">＋ 新建</button></view>
   <view wx:for="{{projects}}" wx:key="id" class="card project-card" bindtap="open" bindlongpress="remove" data-id="{{item.id}}">
     <view class="top"><view><view class="name">{{item.name}}</view><view class="muted date">{{item.start}} 至 {{item.end}}</view></view><view class="tag">{{item.mode}}</view></view>
-    <view class="money"><view><text class="muted">已支出 </text><text class="spent">¥{{item.totalText}}</text></view><view><text class="muted">剩余 </text><text class="left">¥{{item.remainingText}}</text></view></view>
+    <view class="money"><view><text class="muted">已支出 </text><text class="spent">¥{{item.totalText}}</text></view><view><text class="muted">剩余 </text><text class="left">{{item.remainingText}}</text></view></view>
     <view class="rail"><view class="fill" style="width:{{item.progress}}%"></view></view>
     <view class="muted foot">预算 {{item.budgetText}} · {{item.count}} 笔</view>
   </view>

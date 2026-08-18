@@ -10,13 +10,20 @@
     <view class="setting" bindtap="openTrash"><text>垃圾桶</text><text class="muted">{{trashCount}} 笔 ›</text></view>
     <view class="setting danger" bindtap="clearData"><text>清空全部账单</text><text>›</text></view>
   </view>
+  <view class="card settings dev-tools">
+    <view class="setting developer-setting">
+      <view><view>开发者模式</view><view class="muted detail">开启后才显示账单修改入口</view></view>
+      <switch color="#1677ff" checked="{{developerMode}}" bindchange="toggleDeveloperMode" />
+    </view>
+  </view>
   <view class="explain">密码用于阻止他人在小程序内查看账单，但不会加密微信本地缓存。清理缓存、卸载或换手机前，请先导出完整备份；新设备可通过导入备份恢复账单、专项、预算和密码配置。</view>
   <view wx:if="{{trashVisible}}" class="mask" catchtouchmove="noop">
     <view class="dialog">
       <view class="dialog-title">垃圾桶</view>
+      <view class="trash-toolbar"><button size="mini" class="danger-btn" disabled="{{!trash.length}}" bindtap="clearTrash">清空垃圾桶</button></view>
       <scroll-view scroll-y class="trash-list">
         <view wx:for="{{trash}}" wx:key="id" class="trash-row">
-          <view class="trash-main"><view>{{item.merchant}}</view><view class="muted detail">{{item.date}} · {{item.category}} · ¥{{item.amountText}}</view></view>
+          <view class="trash-main"><view>{{item.merchant}}</view><view class="muted detail">{{item.date}} · {{item.category}} · {{item.amountText}}</view></view>
           <view class="trash-actions"><button size="mini" data-id="{{item.id}}" bindtap="restoreTrash">恢复</button><button size="mini" class="danger-btn" data-id="{{item.id}}" bindtap="deleteTrash">删除</button></view>
         </view>
         <view wx:if="{{!trash.length}}" class="empty">垃圾桶是空的</view>

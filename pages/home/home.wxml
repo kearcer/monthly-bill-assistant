@@ -7,49 +7,97 @@
     </picker>
   </view>
 
-  <view class="card summary">
-    <view class="summary-grid">
-      <view><view class="label">本月总支出</view><view class="big">¥{{totalText}}</view></view>
-      <view class="metric"><view class="muted">预算</view><view>¥{{budgetText}}</view></view>
-      <view class="metric"><view class="muted">剩余</view><view class="green">¥{{remainingText}}</view></view>
+  <view class="card message-board">
+    <view class="collapse-head board-head" data-key="board" bindtap="toggleSection">
+      <view><view class="section-title">留言板 <text wx:if="{{activeMessages.length}}" class="active-count">{{activeMessages.length}}</text></view><view class="muted board-date">{{activeMessages.length ? '当前有留言' : '当前时段'}}</view></view>
+      <view class="head-controls"><button class="add-message" aria-label="新增留言" catchtap="openMessageForm">＋</button><text class="chevron">{{sections.board ? '⌃' : '⌄'}}</text></view>
     </view>
-    <view class="progress"><view class="progress-in" style="width:{{progress}}%"></view></view>
-    <view class="hint">预算使用 {{progress}}%，{{hint}}</view>
-  </view>
-
-  <view class="card actions">
-    <view class="action" bindtap="aiImport"><view class="action-icon blue">↥</view><text>AI 导入</text></view>
-    <view class="action" bindtap="goAnalysis"><view class="action-icon violet">◔</view><text>统计分析</text></view>
-    <view class="action" bindtap="addManual"><view class="action-icon orange">＋</view><text>手动记账</text></view>
-    <view class="action" bindtap="goProjects"><view class="action-icon green-bg">专</view><text>自定义账单</text></view>
-  </view>
-
-  <view class="card categories">
-    <view class="row-head"><text class="section-title">分类支出概览</text><text class="muted" bindtap="goAnalysis">查看全部 ›</text></view>
-    <view wx:if="{{summary.byCategory.length}}" class="category-row">
-      <view wx:for="{{summary.byCategory}}" wx:key="name" class="category-item">
-        <view class="cat-icon" style="background:{{item.color}}">{{item.icon}}</view>
-        <view>{{item.name}}</view><view class="cat-money">¥{{item.amountText}}</view>
-        <view style="color:{{item.color}}">{{item.percent}}%</view>
+    <view wx:if="{{sections.board}}" class="board-body">
+      <view wx:for="{{activeMessages}}" wx:key="id" class="active-message">
+        <view class="active-label">正在提醒 · {{item.scheduleText}}</view>
+        <view class="active-text">{{item.text}}</view>
+      </view>
+      <view wx:if="{{!activeMessages.length}}" class="board-empty">{{messages.length ? '当前时段没有留言' : '还没有留言'}}</view>
+      <view wx:if="{{messages.length}}" class="message-list">
+        <view class="list-label">全部留言</view>
+        <view wx:for="{{messages}}" wx:key="id" class="message-row">
+          <view class="message-main"><view class="message-text">{{item.text}}</view><view class="muted message-time">{{item.scheduleText}}</view></view>
+          <text wx:if="{{item.active}}" class="status-dot">显示中</text>
+          <text wx:if="{{item.noticeLabel}}" class="notice-dot">{{item.noticeLabel}}</text>
+          <button class="delete-message" aria-label="删除留言" data-id="{{item.id}}" catchtap="removeMessage">×</button>
+        </view>
       </view>
     </view>
-    <view wx:else class="empty small">这个月还没有账单</view>
   </view>
 
-  <view class="card trend">
-    <view class="row-head"><text class="section-title">本月支出趋势</text><text class="muted">按日</text></view>
-    <view class="bars">
+  <view class="card fold-card summary">
+    <view class="collapse-head" data-key="summary" bindtap="toggleSection"><text class="section-title">月度概览</text><text class="chevron">{{sections.summary ? '⌃' : '⌄'}}</text></view>
+    <view wx:if="{{sections.summary}}" class="fold-body">
+      <view class="summary-grid">
+        <view><view class="label">本月总支出</view><view class="big">¥{{totalText}}</view></view>
+        <view class="metric"><view class="muted">预算</view><view>¥{{budgetText}}</view></view>
+        <view class="metric"><view class="muted">剩余</view><view class="green">¥{{remainingText}}</view></view>
+      </view>
+      <view class="progress"><view class="progress-in" style="width:{{progress}}%"></view></view>
+      <view class="hint">预算使用 {{progress}}%，{{hint}}</view>
+    </view>
+  </view>
+
+  <view class="card fold-card actions">
+    <view class="collapse-head" data-key="actions" bindtap="toggleSection"><text class="section-title">快捷操作</text><text class="chevron">{{sections.actions ? '⌃' : '⌄'}}</text></view>
+    <view wx:if="{{sections.actions}}" class="action-grid fold-body">
+      <view class="action" bindtap="aiImport"><view class="action-icon blue">↥</view><text>AI 导入</text></view>
+      <view class="action" bindtap="goAnalysis"><view class="action-icon violet">◔</view><text>统计分析</text></view>
+      <view class="action" bindtap="addManual"><view class="action-icon orange">＋</view><text>手动记账</text></view>
+      <view class="action" bindtap="goProjects"><view class="action-icon green-bg">专</view><text>自定义账单</text></view>
+    </view>
+  </view>
+
+  <view class="card fold-card categories">
+    <view class="collapse-head" data-key="categories" bindtap="toggleSection"><text class="section-title">分类支出概览</text><view><text wx:if="{{sections.categories}}" class="muted head-link" catchtap="goAnalysis">查看全部 ›</text><text class="chevron">{{sections.categories ? '⌃' : '⌄'}}</text></view></view>
+    <view wx:if="{{sections.categories}}" class="fold-body">
+      <view wx:if="{{summary.byCategory.length}}" class="category-row">
+        <view wx:for="{{summary.byCategory}}" wx:key="name" class="category-item">
+          <view class="cat-icon" style="background:{{item.color}}">{{item.icon}}</view>
+          <view>{{item.name}}</view><view class="cat-money">¥{{item.amountText}}</view>
+          <view style="color:{{item.color}}">{{item.percent}}%</view>
+        </view>
+      </view>
+      <view wx:else class="empty small">这个月还没有账单</view>
+    </view>
+  </view>
+
+  <view class="card fold-card trend">
+    <view class="collapse-head" data-key="trend" bindtap="toggleSection"><text class="section-title">本月支出趋势</text><view><text wx:if="{{sections.trend}}" class="muted head-link">按日</text><text class="chevron">{{sections.trend ? '⌃' : '⌄'}}</text></view></view>
+    <view wx:if="{{sections.trend}}" class="bars fold-body">
       <view wx:for="{{bars}}" wx:key="day" class="bar-wrap"><view class="bar" style="height:{{item.height}}%"></view><text>{{item.label}}</text></view>
     </view>
   </view>
 
-  <view class="card recent">
-    <view class="row-head"><text class="section-title">最近账单</text><text class="muted" bindtap="goBills">查看全部 ›</text></view>
-    <view wx:for="{{recent}}" wx:key="id" class="bill-row">
-      <view class="bill-icon" style="background:{{item.color}}">{{item.icon}}</view>
-      <view class="bill-main"><view>{{item.merchant}}</view><view class="muted sub">{{item.date}} · {{item.category}}</view></view>
-      <view class="bill-amount">-¥{{item.amountText}}</view>
+  <view class="card fold-card recent">
+    <view class="collapse-head" data-key="recent" bindtap="toggleSection"><text class="section-title">最近账单</text><view><text wx:if="{{sections.recent}}" class="muted head-link" catchtap="goBills">查看全部 ›</text><text class="chevron">{{sections.recent ? '⌃' : '⌄'}}</text></view></view>
+    <view wx:if="{{sections.recent}}" class="fold-body">
+      <view wx:for="{{recent}}" wx:key="id" class="bill-row">
+        <view class="bill-icon" style="background:{{item.color}}">{{item.icon}}</view>
+        <view class="bill-main"><view>{{item.merchant}}</view><view class="muted sub">{{item.date}} · {{item.category}}</view></view>
+        <view class="bill-amount">{{item.amountText}}</view>
+      </view>
+      <view wx:if="{{!recent.length}}" class="empty small">AI 导入或手动记下第一笔吧</view>
     </view>
-    <view wx:if="{{!recent.length}}" class="empty small">AI 导入或手动记下第一笔吧</view>
+  </view>
+
+  <view wx:if="{{creatingMessage}}" class="mask" catchtouchmove="noop">
+    <view class="dialog">
+      <view class="dialog-title">新增留言</view>
+      <textarea class="message-input" maxlength="120" value="{{messageForm.text}}" placeholder="输入留言内容" bindinput="inputMessage" />
+      <view class="repeat-tabs">
+        <view wx:for="{{repeatModes}}" wx:key="*this" class="repeat-tab {{messageForm.repeatIndex === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="changeRepeat">{{item}}</view>
+      </view>
+      <view wx:if="{{messageForm.repeatIndex === 1}}" class="form-row"><text>提醒日期</text><picker mode="date" value="{{messageForm.date}}" bindchange="changeMessageDate"><view>{{messageForm.date}}　⌄</view></picker></view>
+      <view class="form-row"><text>开始时间</text><picker mode="time" value="{{messageForm.startTime}}" bindchange="changeStartTime"><view>{{messageForm.startTime}}　⌄</view></picker></view>
+      <view class="form-row"><text>结束时间</text><picker mode="time" value="{{messageForm.endTime}}" bindchange="changeEndTime"><view>{{messageForm.endTime}}　⌄</view></picker></view>
+      <view class="form-row"><view><view>微信通知</view><view class="muted notice-help">{{cloudNoticeAvailable ? cloudNoticeLabel : '配置云开发后可用'}}</view></view><switch color="#1677ff" checked="{{messageForm.notify}}" disabled="{{!cloudNoticeAvailable}}" bindchange="toggleMessageNotify" /></view>
+      <view class="dialog-actions"><button bindtap="closeMessageForm">取消</button><button class="btn-primary" bindtap="saveMessage">添加</button></view>
+    </view>
   </view>
 </view>

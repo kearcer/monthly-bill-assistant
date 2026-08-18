@@ -1,7 +1,7 @@
 const store = require('../../utils/store')
 
 function formatBill(cats, bill) {
-  return { ...bill, ...(cats[bill.category] || cats['其他']), amountText: Number(bill.amount).toFixed(2) }
+  return { ...bill, ...(cats[bill.category] || cats['其他']), amountText: store.amountText(bill) }
 }
 
 Page({
@@ -9,13 +9,14 @@ Page({
     month: store.getCurrentMonth(),
     bills: [],
     allBills: [],
+    developerMode: false,
     categories: ['全部'].concat(store.categories.map(v => v.name)),
     categoryIndex: 0,
     keyword: '',
     minAmount: '',
     maxAmount: ''
   },
-  onShow() { this.setData({ month: store.getCurrentMonth() }); this.load() },
+  onShow() { this.setData({ month: store.getCurrentMonth(), developerMode: !!store.getSettings().developerMode }); this.load() },
   changeMonth(e) { store.saveCurrentMonth(e.detail.value); this.setData({ month: e.detail.value }); this.load() },
   changeCategory(e) { this.setData({ categoryIndex: Number(e.detail.value) }, () => this.applyFilters()) },
   inputKeyword(e) { this.setData({ keyword: e.detail.value }, () => this.applyFilters()) },
@@ -42,17 +43,25 @@ Page({
     })
     this.setData({ bills })
   },
-  add() { wx.navigateTo({ url: '/pages/edit/edit' }) },
+  add() { wx.navigateTo({ url: `/pages/edit/edit?month=${encodeURIComponent(this.data.month)}` }) },
   operate(e) {
     const id = e.currentTarget.dataset.id
+    const itemList = this.data.developerMode ? ['修改账单', '移动到专项', '删除账单'] : ['移动到专项', '删除账单']
     wx.showActionSheet({
-      itemList: ['移动到专项', '删除账单'],
+      itemList,
       success: res => {
+        if (this.data.developerMode) {
+          if (res.tapIndex === 0) this.edit(id)
+          if (res.tapIndex === 1) this.moveToProject(id)
+          if (res.tapIndex === 2) this.remove(id)
+          return
+        }
         if (res.tapIndex === 0) this.moveToProject(id)
         if (res.tapIndex === 1) this.remove(id)
       }
     })
   },
+  edit(id) { wx.navigateTo({ url: `/pages/edit/edit?id=${encodeURIComponent(id)}` }) },
   moveToProject(id) {
     const bill = this.data.allBills.find(item => item.id === id)
     if (!bill) return wx.showToast({ title: '账单不存在', icon: 'none' })
